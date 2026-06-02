@@ -12,10 +12,11 @@ app.use(express.json());
 // MYSQL BAĞLANTI
 // ===============================
 const db = mysql.createConnection({
-  host: "localhost",
-  user: "root",
-  password: "eslemkurt.403",
-  database: "svts"
+  host: process.env.MYSQLHOST,
+  user: process.env.MYSQLUSER,
+  password: process.env.MYSQLPASSWORD,
+  database: process.env.MYSQLDATABASE,
+  port: process.env.MYSQLPORT
 });
 
 // Test bağlantısı
