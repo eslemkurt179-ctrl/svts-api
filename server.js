@@ -54,12 +54,18 @@ app.get("/api/operasyonlar", (req, res) => {
   console.log("OPERASYONLAR ÇAĞRILDI");
 
   const sql = `
-    SELECT DISTINCT operasyon_no
-    FROM operasyon_is_emirleri
-    WHERE operasyon_no IS NOT NULL
-      AND operasyon_no != ''
-    ORDER BY operasyon_no ASC
-  `;
+SELECT DISTINCT o.operasyon_no
+FROM operasyon_is_emirleri o
+WHERE o.operasyon_no IS NOT NULL
+  AND o.operasyon_no != ''
+  AND o.operasyon_no NOT IN
+  (
+      SELECT is_emri_no
+      FROM uretim_hareketleri
+      WHERE durum = 'Tamamlandı'
+  )
+ORDER BY o.operasyon_no ASC
+`;
 
   db.query(sql, (err, results) => {
 
@@ -323,18 +329,18 @@ app.post("/api/is-bitir", (req, res) => {
     }
 
     const updateSql = `
-      UPDATE uretim_hareketleri 
-      SET 
-        durum = 'Bitti',
-        uretim_miktari = ?,
-        fire_miktari = ?,
-        durus_suresi = ?,
-        sure_dakika = (TIMESTAMPDIFF(SECOND, baslama_zamani, NOW()) / 60.0) - ?,
-        bitis_zamani = NOW()
-      WHERE hareket_id = ?
-    `;
+  UPDATE uretim_hareketleri
+  SET
+    durum = 'Tamamlandı',
+    uretim_miktari = ?,
+    fire_miktari = ?,
+    durus_suresi = ?,
+    sure_dakika = (TIMESTAMPDIFF(SECOND, baslama_zamani, NOW()) / 60.0),
+    bitis_zamani = NOW()
+  WHERE hareket_id = ?
+`;
 
-    db.query(updateSql, [uretim, fire, nihaiDurusSuresi, nihaiDurusSuresi, aktifKayit.hareket_id], (err2, result) => {
+    db.query(updateSql,  [uretim, fire, nihaiDurusSuresi, aktifKayit.hareket_id], (err2, result) => {
       if (err2) {
         console.log("Güncelleme SQL hatası:", err2);
         return res.status(500).json(err2);
